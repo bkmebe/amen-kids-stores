@@ -40,14 +40,13 @@ const ProductForm: React.FC<{
 
   const name = useWatch({ control, name: 'name' });
   const category = useWatch({ control, name: 'category' });
-  const size = useWatch({ control, name: 'size' });
+  const supplier = useWatch({ control, name: 'supplier' });
   const sizeOptions = SIZE_OPTIONS[category] || [];
 
   const isPotentialDuplicate =
     !!existingProductKeys &&
     !!name?.trim() &&
-    !!category &&
-    existingProductKeys.has(getProductDuplicateKey({ name, category, size }));
+    existingProductKeys.has(getProductDuplicateKey({ name, supplier }));
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

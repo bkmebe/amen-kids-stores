@@ -118,10 +118,10 @@
   "duplicatesOnly": "Duplicates Only",
   "manageDuplicates": "Manage Duplicates",
   "deleteDuplicates": "Delete Selected Duplicates",
-  "duplicateManagerDesc": "Products with the same name, category, and size are grouped below. Recommended items to keep are unchecked by default.",
+  "duplicateManagerDesc": "Products with the same name and supplier are grouped below. Recommended items to keep are unchecked by default.",
   "recommendedKeep": "Keep",
   "selectAllExtras": "Select All Extras",
   "clearSelection": "Clear Selection",
   "noDuplicates": "No duplicate products found!",
-  "duplicateWarningForm": "A product with this exact name, category, and size already exists in inventory."
+  "duplicateWarningForm": "A product with this exact name and supplier already exists in inventory."
 }

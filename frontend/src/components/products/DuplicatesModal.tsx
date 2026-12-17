@@ -10,8 +10,7 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 export interface DuplicateGroup {
   key: string;
   name: string;
-  category: string;
-  size?: string;
+  supplier?: string;
   items: Product[];
   recommendedKeepId: string;
 }
@@ -20,11 +19,11 @@ const normalize = (val?: string | null): string =>
   (val || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const getProductDuplicateKey = (
-  p: Pick<Product, 'name' | 'category' | 'size'>
-): string => `${normalize(p.name)}||${normalize(p.category)}||${normalize(p.size)}`;
+  p: Pick<Product, 'name' | 'supplier'>
+): string => `${normalize(p.name)}||${normalize(p.supplier)}`;
 
 /**
- * Groups inventory products that share the same normalized name, category, and size.
+ * Groups inventory products that share the same normalized product name and supplier.
  */
 export function findDuplicateGroups(products: Product[]): {
   groups: DuplicateGroup[];
@@ -63,8 +62,7 @@ export function findDuplicateGroups(products: Product[]): {
     groups.push({
       key,
       name: sorted[0].name,
-      category: sorted[0].category,
-      size: sorted[0].size,
+      supplier: sorted[0].supplier,
       items: sorted,
       recommendedKeepId,
     });
@@ -166,12 +164,9 @@ export const DuplicatesModal: React.FC<DuplicatesModalProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-indigo-950">{group.name}</span>
-                      <Badge variant="primary">{group.category}</Badge>
-                      {group.size && (
-                        <span className="text-xs font-mono text-indigo-600 bg-white px-2 py-0.5 rounded border border-indigo-100">
-                          {t('size')}: {group.size}
-                        </span>
-                      )}
+                      <Badge variant="primary">
+                        {t('supplier')}: {group.supplier?.trim() || '—'}
+                      </Badge>
                     </div>
                     <Badge variant="warning">{group.items.length} items</Badge>
                   </div>
@@ -206,16 +201,18 @@ export const DuplicatesModal: React.FC<DuplicatesModalProps> = ({
                                 {t('quantity')}: {item.quantity}
                               </span>
                               <span>•</span>
+                              <span>{item.category}</span>
+                              {item.size && (
+                                <>
+                                  <span>•</span>
+                                  <span className="font-mono">{t('size')}: {item.size}</span>
+                                </>
+                              )}
+                              <span>•</span>
                               <span>{formatCurrency(item.selling_price)}</span>
                               <span className="text-indigo-400">
                                 ({t('cost')}: {formatCurrency(item.cost_price)})
                               </span>
-                              {item.supplier && (
-                                <>
-                                  <span>•</span>
-                                  <span className="text-indigo-500">{item.supplier}</span>
-                                </>
-                              )}
                               <span>•</span>
                               <span className="text-indigo-400">{formatDate(item.created_at)}</span>
                             </div>
