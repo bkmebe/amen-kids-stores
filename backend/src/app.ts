@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
+import { supabase } from './config/supabase';
 import { errorMiddleware } from './middleware/error.middleware';
 
 import authRoutes from './modules/auth/auth.routes';
@@ -62,10 +63,19 @@ app.use(express.urlencoded({ extended: true }));
 // Logging
 if (env.NODE_ENV === 'development') app.use(morgan('dev'));
 
-// Health check
-app.get('/api/health', (_req, res) => {
+// Health check (also pings Supabase so free-tier DB stays active)
+app.get('/api/health', async (_req, res) => {
+  let database = 'ok';
+  try {
+    const { error } = await supabase.from('users').select('id').limit(1);
+    if (error) database = 'error';
+  } catch {
+    database = 'error';
+  }
+
   res.json({
     status: 'OK',
+    database,
     uptime: process.uptime(),
     environment: env.NODE_ENV,
     timestamp: new Date().toISOString(),
