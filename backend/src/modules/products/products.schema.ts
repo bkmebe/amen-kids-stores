@@ -12,3 +12,7 @@ export const createProductSchema = z.object({
 });
 
 export const updateProductSchema = createProductSchema.partial();
+
+export const bulkDeleteProductsSchema = z.object({
+  ids: z.array(z.string().uuid('Invalid product ID')).min(1, 'At least one product ID is required'),
+});

@@ -110,5 +110,18 @@
   "costPerUnit": "የአንድ ዋጋ",
   "quantityPurchased": "የተገዛ መጠን",
   "totalCost": "ጠቅላላ ወጪ",
-  "searchPurchases": "በምርት፣ አቅራቢ፣ ክፍያ ይፈልጉ..."
+  "searchPurchases": "በምርት፣ አቅራቢ፣ ክፍያ ይፈልጉ...",
+  "duplicate": "ተደጋጋሚ",
+  "duplicates": "ተደጋጋሚዎች",
+  "duplicatesFound": "ተደጋጋሚ ምርቶች ተገኝተዋል",
+  "duplicatesSummary": "በክምችት ውስጥ {{groups}} ተደጋጋሚ ቡድን(ኖች) ({{extra}} ተጨማሪ ምርት(ቶች)) ተገኝተዋል።",
+  "duplicatesOnly": "ተደጋጋሚዎችን ብቻ",
+  "manageDuplicates": "ተደጋጋሚዎችን አስተዳድር",
+  "deleteDuplicates": "የተመረጡ ተደጋጋሚዎችን ሰርዝ",
+  "duplicateManagerDesc": "ተመሳሳይ ስም፣ ምድብ እና መጠን ያላቸው ምርቶች ከታች ተመድበዋል። እንዲቆዩ የሚመከሩት በነባሪ አልተመረጡም።",
+  "recommendedKeep": "አቆይ",
+  "selectAllExtras": "ሁሉንም ተጨማሪዎች ምረጥ",
+  "clearSelection": "ምርጫ አጽዳ",
+  "noDuplicates": "ምንም ተደጋጋሚ ምርት አልተገኘም!",
+  "duplicateWarningForm": "ይህ ስም፣ ምድብ እና መጠን ያለው ምርት ቀድሞውኑ በክምችት ውስጥ አለ።"
 }

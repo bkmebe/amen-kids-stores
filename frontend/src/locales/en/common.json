@@ -110,5 +110,18 @@
   "costPerUnit": "Cost Per Unit",
   "quantityPurchased": "Quantity Purchased",
   "totalCost": "Total Cost",
-  "searchPurchases": "Search by product, supplier, payment..."
+  "searchPurchases": "Search by product, supplier, payment...",
+  "duplicate": "Duplicate",
+  "duplicates": "Duplicates",
+  "duplicatesFound": "Duplicate products detected",
+  "duplicatesSummary": "{{groups}} duplicate group(s) ({{extra}} extra item(s)) found in inventory.",
+  "duplicatesOnly": "Duplicates Only",
+  "manageDuplicates": "Manage Duplicates",
+  "deleteDuplicates": "Delete Selected Duplicates",
+  "duplicateManagerDesc": "Products with the same name, category, and size are grouped below. Recommended items to keep are unchecked by default.",
+  "recommendedKeep": "Keep",
+  "selectAllExtras": "Select All Extras",
+  "clearSelection": "Clear Selection",
+  "noDuplicates": "No duplicate products found!",
+  "duplicateWarningForm": "A product with this exact name, category, and size already exists in inventory."
 }

@@ -33,4 +33,13 @@ export const productsController = {
     await productsService.delete(req.params.id as string);
     res.json({ success: true, message: 'Product deleted', data: null });
   }),
+
+  bulkDelete: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const deletedCount = await productsService.deleteMany(req.body.ids);
+    res.json({
+      success: true,
+      message: `${deletedCount} product(s) deleted`,
+      data: { deletedCount },
+    });
+  }),
 };

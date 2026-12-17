@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search, Pencil, Trash2, Package } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Package, CopyCheck, AlertTriangle } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { productsApi } from '../api/products.api';
@@ -10,6 +10,11 @@ import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { PageSpinner } from '../components/ui/Spinner';
+import {
+  DuplicatesModal,
+  findDuplicateGroups,
+  getProductDuplicateKey,
+} from '../components/products/DuplicatesModal';
 import { formatCurrency, formatDate, getStockStatus, getErrorMessage } from '../lib/utils';
 import { useAuthStore } from '../app/store';
 
@@ -23,20 +28,35 @@ const SIZE_OPTIONS: Record<string, string[]> = {
 
 const ProductForm: React.FC<{
   defaultValues?: Partial<CreateProductInput>;
+  existingProductKeys?: Set<string>;
   onSubmit: (data: CreateProductInput) => void;
   loading: boolean;
   onCancel: () => void;
-}> = ({ defaultValues, onSubmit, loading, onCancel }) => {
+}> = ({ defaultValues, existingProductKeys, onSubmit, loading, onCancel }) => {
   const { t } = useTranslation();
   const { register, handleSubmit, control, formState: { errors } } = useForm<CreateProductInput>({
     defaultValues: { low_stock_threshold: 5, ...defaultValues },
   });
 
+  const name = useWatch({ control, name: 'name' });
   const category = useWatch({ control, name: 'category' });
+  const size = useWatch({ control, name: 'size' });
   const sizeOptions = SIZE_OPTIONS[category] || [];
+
+  const isPotentialDuplicate =
+    !!existingProductKeys &&
+    !!name?.trim() &&
+    !!category &&
+    existingProductKeys.has(getProductDuplicateKey({ name, category, size }));
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {isPotentialDuplicate && (
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+          <AlertTriangle size={16} className="flex-shrink-0 text-amber-600" />
+          <span>{t('duplicateWarningForm')}</span>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="form-group">
           <label className="label">{t('name')} *</label>
@@ -136,7 +156,9 @@ export const ProductsPage: React.FC = () => {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [duplicatesModalOpen, setDuplicatesModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
@@ -181,6 +203,28 @@ export const ProductsPage: React.FC = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: productsApi.bulkDelete,
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      setDuplicatesModalOpen(false);
+      setDuplicatesOnly(false);
+      toast.success(`${res.deletedCount} duplicate product(s) deleted`);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const { groups: duplicateGroups, duplicateIds, extraCount } = useMemo(
+    () => findDuplicateGroups(products),
+    [products]
+  );
+
+  const existingProductKeys = useMemo(
+    () => new Set(products.map((p) => getProductDuplicateKey(p))),
+    [products]
+  );
+
   const categories = Array.from(new Set(products.map((p) => p.category)));
 
   const filtered = products.filter((p) => {
@@ -188,7 +232,8 @@ export const ProductsPage: React.FC = () => {
       (p.supplier || '').toLowerCase().includes(search.toLowerCase()) ||
       (p.size || '').toLowerCase().includes(search.toLowerCase());
     const matchCat = !categoryFilter || p.category === categoryFilter;
-    return matchSearch && matchCat;
+    const matchDup = !duplicatesOnly || duplicateIds.has(p.id);
+    return matchSearch && matchCat && matchDup;
   });
 
   const stockBadge = (p: Product) => {
@@ -205,16 +250,71 @@ export const ProductsPage: React.FC = () => {
       {/* Header */}
       <div className="page-header">
         <h1 className="page-title">{t('inventory')}</h1>
-        {isAdmin && (
-          <Button
-            icon={<Plus />}
-            onClick={() => setModalOpen(true)}
-            id="add-product-btn"
-          >
-            {t('addProduct')}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && duplicateGroups.length > 0 && (
+            <Button
+              variant="secondary"
+              icon={<CopyCheck />}
+              onClick={() => setDuplicatesModalOpen(true)}
+              id="manage-duplicates-btn"
+            >
+              {t('manageDuplicates')} ({extraCount})
+            </Button>
+          )}
+          {isAdmin && (
+            <Button
+              icon={<Plus />}
+              onClick={() => setModalOpen(true)}
+              id="add-product-btn"
+            >
+              {t('addProduct')}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Duplicate Identifier Banner */}
+      {duplicateGroups.length > 0 && (
+        <div className="card border-amber-200 bg-amber-50/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle size={18} className="text-amber-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-amber-950 text-sm">{t('duplicatesFound')}</p>
+                <p className="text-xs text-amber-800">
+                  {t('duplicatesSummary', {
+                    groups: duplicateGroups.length,
+                    extra: extraCount,
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant={duplicatesOnly ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setDuplicatesOnly((prev) => !prev)}
+              >
+                {t('duplicatesOnly')} ({duplicateIds.size})
+              </Button>
+              {isAdmin && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  onClick={() => setDuplicatesModalOpen(true)}
+                >
+                  {t('manageDuplicates')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="card">
@@ -272,6 +372,9 @@ export const ProductsPage: React.FC = () => {
                         <Package size={14} className="text-indigo-500" />
                       </div>
                       <span className="font-medium text-indigo-900">{product.name}</span>
+                      {duplicateIds.has(product.id) && (
+                        <Badge variant="warning">{t('duplicate')}</Badge>
+                      )}
                     </div>
                   </td>
                   <td><Badge variant="primary">{product.category}</Badge></td>
@@ -316,6 +419,7 @@ export const ProductsPage: React.FC = () => {
       {/* Create Modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={t('addProduct')} size="lg">
         <ProductForm
+          existingProductKeys={existingProductKeys}
           onSubmit={(data) => createMutation.mutate(data)}
           loading={createMutation.isPending}
           onCancel={() => setModalOpen(false)}
@@ -368,6 +472,14 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+      {/* Duplicates Manager Modal */}
+      <DuplicatesModal
+        isOpen={duplicatesModalOpen}
+        onClose={() => setDuplicatesModalOpen(false)}
+        groups={duplicateGroups}
+        onBulkDelete={(ids) => bulkDeleteMutation.mutate(ids)}
+        loading={bulkDeleteMutation.isPending}
+      />
     </div>
   );
 };

@@ -30,4 +30,9 @@ export const productsApi = {
   delete: async (id: string): Promise<void> => {
     await api.delete(`/products/${id}`);
   },
+
+  bulkDelete: async (ids: string[]): Promise<{ deletedCount: number }> => {
+    const { data } = await api.post('/products/bulk-delete', { ids });
+    return data.data;
+  },
 };

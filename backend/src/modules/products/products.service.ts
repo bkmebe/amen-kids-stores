@@ -79,6 +79,17 @@ export const productsService = {
     if (error) throw ApiError.internal('Failed to delete product');
   },
 
+  async deleteMany(ids: string[]): Promise<number> {
+    const { data, error } = await supabase
+      .from('products')
+      .delete()
+      .in('id', ids)
+      .select('id');
+
+    if (error) throw ApiError.internal(`Failed to delete duplicate products: ${error.message}`);
+    return data?.length ?? 0;
+  },
+
   async reduceQuantity(id: string, amount: number): Promise<Product> {
     const product = await productsService.getById(id);
 

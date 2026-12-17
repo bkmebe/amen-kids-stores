@@ -3,7 +3,7 @@ import { productsController } from './products.controller';
 import { authenticate } from '../../middleware/auth.middleware';
 import { authorize } from '../../middleware/authorize.middleware';
 import { validate } from '../../middleware/validate.middleware';
-import { createProductSchema, updateProductSchema } from './products.schema';
+import { createProductSchema, updateProductSchema, bulkDeleteProductsSchema } from './products.schema';
 
 const router = Router();
 
@@ -16,6 +16,7 @@ router.get('/:id', productsController.getById);
 
 // Only admin can create/update/delete products
 router.post('/', authorize('admin'), validate(createProductSchema), productsController.create);
+router.post('/bulk-delete', authorize('admin'), validate(bulkDeleteProductsSchema), productsController.bulkDelete);
 router.put('/:id', authorize('admin'), validate(updateProductSchema), productsController.update);
 router.delete('/:id', authorize('admin'), productsController.delete);
 
